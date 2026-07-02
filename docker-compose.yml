@@ -1,0 +1,29 @@
+services:
+
+  backend:
+    build:
+      context: ./backend
+
+    container_name: backend
+
+    restart: always
+
+    ports:
+      - "8080:8080"
+
+    volumes:
+      - ./backend/config.yml:/app/config.yml:ro
+
+  frontend:
+    build:
+      context: ./frontend
+
+    container_name: frontend
+
+    restart: always
+
+    depends_on:
+      - backend
+
+    ports:
+      - "3000:3000"
