@@ -6,11 +6,6 @@
 bin/
 dist/
 
-Dockerfile
-docker-compose.yml
-
-README.md
-
 *.log
 
 config.yml
