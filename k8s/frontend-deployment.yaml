@@ -38,7 +38,7 @@ spec:
 
       containers:
         - name: frontend
-          image: us-central1-docker.pkg.dev/terraform-lab-498711/frontend-repo/frontend:10
+          image: us-central1-docker.pkg.dev/terraform-lab-498711/frontend-repo/frontend:11
           ports:
             - containerPort: 3000
           envFrom:
