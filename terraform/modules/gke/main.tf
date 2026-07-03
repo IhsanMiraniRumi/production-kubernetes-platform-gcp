@@ -117,6 +117,8 @@ resource "google_container_node_pool" "node_pools" {
     image_type   = each.value.image_type
     preemptible  = each.value.preemptible
 
+    service_account = var.gke_node_service_account
+
     # Workload identity
     workload_metadata_config {
       mode = "GKE_METADATA"

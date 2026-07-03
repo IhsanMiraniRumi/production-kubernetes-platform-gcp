@@ -5,7 +5,9 @@ resource "google_project_service" "required_services" {
     "iam.googleapis.com",
     "cloudresourcemanager.googleapis.com",
     "logging.googleapis.com",
-    "monitoring.googleapis.com"
+    "monitoring.googleapis.com",
+    "sqladmin.googleapis.com",
+    "servicenetworking.googleapis.com"
   ])
 
   project = var.project_id

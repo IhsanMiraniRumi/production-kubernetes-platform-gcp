@@ -122,3 +122,15 @@ variable "labels" {
   description = "A map of labels to assign to the resources."
   default     = {}
 }
+
+variable "postgres_password" {
+  sensitive = true
+}
+
+variable "router_name" {
+  type    = string
+}
+
+variable "nat_name" {
+  type    = string
+}

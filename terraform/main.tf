@@ -23,6 +23,40 @@ module "network" {
   services_range_cidr = var.services_range_cidr
 }
 
+module "cloud_nat" {
+
+  source = "./modules/cloud-nat"
+
+  project_id = var.project_id
+
+  region = var.region
+
+  router_name = var.router_name
+  nat_name = var.nat_name
+
+  network = module.network.network_name
+
+  depends_on = [
+    module.network
+  ]
+}
+
+module "gke_node_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "gke-node-sa"
+  display_name = "GKE Node Service Account"
+
+  roles = [
+    "roles/artifactregistry.reader",
+    "roles/logging.logWriter",
+    "roles/monitoring.metricWriter",
+    "roles/stackdriver.resourceMetadata.writer"
+  ]
+}
+
 module "gke" {
   source = "./modules/gke"
 
@@ -34,7 +68,9 @@ module "gke" {
   network     = module.network.network_name
   subnetwork  = module.network.subnetwork_name
   ip_range_pods = module.network.pods_range_name
-  ip_range_services = module.network.services_range_name  
+  ip_range_services = module.network.services_range_name
+
+  gke_node_service_account = module.gke_node_sa.email  
 
   node_pools = var.node_pools
 
@@ -58,7 +94,7 @@ module "bastion_sa" {
   display_name = "Bastion Service Account"
 
   roles = [
-    "roles/container.developer",
+    "roles/container.admin",
     "roles/logging.viewer",
     "roles/monitoring.viewer"
   ]
@@ -149,4 +185,27 @@ module "artifact_registry_services" {
   labels        = merge(var.labels, { service = each.key })
 
   depends_on = [module.apis]
+}
+
+module "cloudsql" {
+
+  source = "./modules/cloudsql"
+
+  project_id = var.project_id
+  region     = var.region
+
+  network_self_link = module.network.network_self_link
+
+  instance_name = "logic-postgres"
+
+  database_name = "logic"
+
+  database_user = "logic"
+
+  database_password = var.postgres_password
+
+  depends_on = [
+    module.network,
+    module.apis
+  ]
 }
