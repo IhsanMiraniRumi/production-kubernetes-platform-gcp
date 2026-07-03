@@ -37,7 +37,7 @@ spec:
               topologyKey: kubernetes.io/hostname
       containers:
         - name: backend
-          image: us-central1-docker.pkg.dev/terraform-lab-498711/backend-repo/backend:1
+          image: us-central1-docker.pkg.dev/terraform-lab-498711/backend-repo/backend:4
           ports:
             - containerPort: 8080
           envFrom:
