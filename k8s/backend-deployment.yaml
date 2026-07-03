@@ -6,8 +6,8 @@ metadata:
   labels:
     app: backend
   annotations:
-    configmap.reloader.stakater.com/reload: backend-config
-    # secret.reloader.stakater.com/reload: backend-secret
+    # configmap.reloader.stakater.com/reload: backend-config
+    secret.reloader.stakater.com/reload: logic-secret
 spec:
   # replicas: 1
   strategy:
@@ -41,10 +41,10 @@ spec:
           ports:
             - containerPort: 8080
           envFrom:
-          # - secretRef:
-          #     name: backend-secret
-          - configMapRef:
-              name: backend-config
+          - secretRef:
+              name: logic-secret
+          # - configMapRef:
+          #     name: backend-config
           env:
             - name: POD_NAMESPACE
               valueFrom:
