@@ -105,43 +105,43 @@ jobs:
           docker rmi "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
           docker rmi "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
 
-  # # ---------------------------------------------------------------
-  # # 3. Update K8s manifests repo with new image tag
-  # # ---------------------------------------------------------------
-  # update-manifests:
-  #   name: Update K8s Manifests
-  #   needs: build
-  #   runs-on: [self-hosted, logic-build]
-  #   steps:
-  #     - name: Setup SSH for manifests repo
-  #       uses: webfactory/ssh-agent@v0.9.0
-  #       with:
-  #         ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
+  # ---------------------------------------------------------------
+  # 3. Update K8s manifests repo with new image tag
+  # ---------------------------------------------------------------
+  update-manifests:
+    name: Update K8s Manifests
+    needs: build
+    runs-on: [self-hosted, logic-build]
+    steps:
+      - name: Setup SSH for manifests repo
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
 
-  #     - name: Clone manifests repo
-  #       run: |
-  #         rm -rf /tmp/carrybee-manifests
-  #         git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/carrybee-manifests
-  #         cd /tmp/carrybee-manifests
-  #         git checkout deployment-prod
+      - name: Clone manifests repo
+        run: |
+          rm -rf /tmp/logic-manifests
+          git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/logic-manifests
+          cd /tmp/logic-manifests
+          git checkout k8s-manifests
 
-  #     - name: Update image tag
-  #       run: |
-  #         cd /tmp/carrybee-manifests
-  #         # Fixed: Clean match for the single repository layout string replacement
-  #         sed -i "s|\(image:  *${{ env.AR_REGISTRY_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
-  #           aladdin-k8s/carrybee-aladdin-deployment.yaml
+      - name: Update image tag
+        run: |
+          cd /tmp/logic-manifests
+          # Matches the frontend registry pattern and swaps in the new execution build number
+          sed -i "s|\(image: *${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
+            k8s/frontend-deployment.yaml
 
-  #     - name: Commit & push
-  #       run: |
-  #         cd /tmp/carrybee-manifests
-  #         git config user.email "ci-bot@carrybee.com"
-  #         git config user.name "carrybee-ci-bot"
-  #         git add aladdin-k8s/carrybee-aladdin-deployment.yaml
-  #         git diff --cached --quiet && echo "No changes to commit" && exit 0
-  #         git commit -m "Update aladdin image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
-  #         git push origin deployment-prod
+      - name: Commit & push
+        run: |
+          cd /tmp/logic-manifests
+          git config user.email "ci-bot@logic.com"
+          git config user.name "logic-ci-bot"
+          git add k8s/frontend-deployment.yaml
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Update frontend image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
+          git push origin k8s-manifests
 
-  #     - name: Clean up
-  #       if: always()
-  #       run: rm -rf /tmp/carrybee-manifests
+      - name: Clean up
+        if: always()
+        run: rm -rf /tmp/logic-manifests
