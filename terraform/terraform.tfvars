@@ -73,3 +73,13 @@ cluster_autoscaling = {
   memory_min = 0
   memory_max = 0
 }
+
+artifact_registry_services = {
+  frontend = {
+    description = "Logic Frontend web application images"
+  }
+
+  backend = {
+    description = "Logic Backend API service images"
+  }
+}

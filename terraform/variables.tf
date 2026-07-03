@@ -109,3 +109,16 @@ variable "master_authorized_networks" {
 variable "release_channel" {
   type = string
 }
+
+variable "artifact_registry_services" {
+  type = map(object({
+    description = string
+  }))
+  description = "Map of services to create independent Artifact Registry repositories for."
+}
+
+variable "labels" {
+  type        = map(string)
+  description = "A map of labels to assign to the resources."
+  default     = {}
+}
