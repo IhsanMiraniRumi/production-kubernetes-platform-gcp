@@ -112,9 +112,9 @@ jobs:
 
       - name: Tag & push image to AR
         run: |
-          # Fixed: Fixed tag structure to match the new individual repository path layout cleanly
           docker tag "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
             "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+            
           docker push "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
 
       - name: Clean up local images
