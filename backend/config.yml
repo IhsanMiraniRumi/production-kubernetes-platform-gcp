@@ -1,0 +1,14 @@
+server:
+  port: 8080
+  mode: release   # debug | release | test
+
+database:
+  host: 192.168.57.57
+  port: 5432
+  user: logic
+  password: logic
+  name: logic
+  sslmode: disable
+
+migration:
+  path: file://migrations
