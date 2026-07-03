@@ -1,4 +1,4 @@
-name: Frontend - Build & Deploy (Prod)
+name: Frontend - Build & Deploy (Dev)
 
 on:
   push:
@@ -80,11 +80,8 @@ jobs:
           cp -a "${{ env.DOCKER_PATH }}/Dockerfile" "./Dockerfile"
           cp -a "${{ env.DOCKER_PATH }}/.env" "./.env"
 
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
       - name: Build app
-        run: pnpm run build
+        run: npm run build
 
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v2
