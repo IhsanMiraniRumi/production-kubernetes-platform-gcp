@@ -8,6 +8,10 @@ on:
       - "frontend/**"
       - ".github/workflows/frontend-deploy-dev.yml"
 
+permissions:
+  contents: read
+  id-token: write
+
 # Prevent overlapping deploys on the same branch
 concurrency:
   group: frontend-deploy-dev
@@ -69,11 +73,15 @@ jobs:
         with:
           fetch-depth: 1
 
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ env.WORKDIR }}/package-lock.json
+
       - name: Install dependencies
         run: npm ci
-
-      - name: Build app
-        run: npm run build
 
       - name: Copy Dockerfile & env from build server config path
         run: |
@@ -88,6 +96,9 @@ jobs:
         with:
           workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
           service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
 
       - name: Configure Docker for Artifact Registry
         run: gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
