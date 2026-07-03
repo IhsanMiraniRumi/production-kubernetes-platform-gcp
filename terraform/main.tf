@@ -137,3 +137,16 @@ module "build" {
     module.build_sa
   ]
 }
+
+module "artifact_registry_services" {
+  source   = "./modules/artifacts-registry"
+  for_each = var.artifact_registry_services
+
+  project_id    = var.project_id
+  region        = var.region
+  repository_id = "${each.key}-repo" 
+  description   = each.value.description
+  labels        = merge(var.labels, { service = each.key })
+
+  depends_on = [module.apis]
+}

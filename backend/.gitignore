@@ -8,6 +8,5 @@ dist/
 
 *.log
 
-config.yml
 
 .env

@@ -22,3 +22,10 @@ output "bastion_public_ip" {
 output "build_public_ip" {
   value = module.build.public_ip
 }
+
+output "registry_urls" {
+  description = "Map of microservice names to their full Google Artifact Registry Docker repository URLs"
+  value = {
+    for service, repo in module.artifact_registry_services : service => repo.registry_url
+  }
+}

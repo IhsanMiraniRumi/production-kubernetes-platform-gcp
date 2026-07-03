@@ -1,0 +1,144 @@
+name: Backend - Build & Deploy (Dev Env)
+
+on:
+  push:
+    branches:
+      - backend-dev
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend-deploy-dev.yml"
+
+permissions:
+  contents: read
+  id-token: write
+
+# Prevent overlapping deploys on the same branch
+concurrency:
+  group: backend-deploy-dev
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: terraform-lab-498711
+  GCP_REGION: us-central1
+  # Points directly to your dedicated backend service repository
+  AR_REGISTRY_DEV: us-central1-docker.pkg.dev/terraform-lab-498711/backend-repo
+  IMAGE_NAME_DEV: backend
+  IMAGE_TAG_DEV: ${{ github.run_number }}
+  KUBE_MANIFESTS_REPO_URL: git@github.com:IhsanMiraniRumi/devops-task.git
+  WORKDIR: backend
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1. Vet / Test
+  # ---------------------------------------------------------------
+  Vet:
+    name: Vet & Test
+    runs-on: [self-hosted, logic-build]
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.25' # Adjusted based on your go.mod layout style
+          cache-dependency-path: ${{ env.WORKDIR }}/go.sum
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Run vet / Vet
+        run: go vet ./...
+
+  # ---------------------------------------------------------------
+  # 2. Build app + Docker image
+  # ---------------------------------------------------------------
+  build:
+    name: Build Docker Image
+    needs: Vet
+    runs-on: [self-hosted, logic-build]
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Setup gcloud
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build Docker image
+        run: |
+          docker build --rm \
+            -t "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
+            -f Dockerfile .
+
+      - name: Tag & push image to AR
+        run: |
+          docker tag "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
+            "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+
+          docker push "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+
+      - name: Clean up local images
+        if: always()
+        run: |
+          docker rmi "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
+          docker rmi "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
+
+# ---------------------------------------------------------------
+  # 3. Update K8s manifests repo with new backend image tag
+  # ---------------------------------------------------------------
+  update-manifests:
+    name: Update K8s Manifests
+    needs: build
+    runs-on: [self-hosted, logic-build]
+    steps:
+      - name: Setup SSH for manifests repo
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
+
+      - name: Clone manifests repo
+        run: |
+          rm -rf /tmp/logic-manifests
+          git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/logic-manifests
+          cd /tmp/logic-manifests
+          git checkout k8s-manifests
+
+      - name: Update image tag
+        run: |
+          cd /tmp/logic-manifests
+          # Matches the backend registry pattern and swaps in the new execution build number
+          sed -i "s|\(image: *${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
+            k8s/backend-deployment.yaml
+
+      - name: Commit & push
+        run: |
+          cd /tmp/logic-manifests
+          git config user.email "ci-bot@logic.com"
+          git config user.name "logic-ci-bot"
+          git add k8s/backend-deployment.yaml
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Update backend image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
+          git push origin k8s-manifests
+
+      - name: Clean up
+        if: always()
+        run: rm -rf /tmp/logic-manifests
