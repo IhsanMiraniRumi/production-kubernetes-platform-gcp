@@ -73,24 +73,6 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: npm
-          cache-dependency-path: ${{ env.WORKDIR }}/package-lock.json
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Copy Dockerfile & env from build server config path
-        run: |
-          cp -a "${{ env.DOCKER_PATH }}/Dockerfile" "./Dockerfile"
-          cp -a "${{ env.DOCKER_PATH }}/.env" "./.env"
-
-      - name: Build app
-        run: npm run build
-
       - name: Authenticate to GCP
         uses: google-github-actions/auth@v2
         with:
@@ -113,9 +95,9 @@ jobs:
       - name: Tag & push image to AR
         run: |
           docker tag "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
-            "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
-            
-          docker push "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+            "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+
+          docker push "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}"
 
       - name: Clean up local images
         if: always()
