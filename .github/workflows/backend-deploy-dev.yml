@@ -1,4 +1,4 @@
-name: Backend - Build & Deploy (Dev Env)
+name: Backend - Build & Deploy (Dev)
 
 on:
   push:
