@@ -68,11 +68,18 @@ func Run(ctx context.Context) error {
 		gin.Recovery(),
 	)
 
+	// Root endpoint
+	router.GET("/", func(c *gin.Context) {
+		c.JSON(200, gin.H{
+			"message": "Application is running",
+		})
+	})
+
 	if err := router.SetTrustedProxies(nil); err != nil {
 		return err
 	}
 
-	api := router.Group("/api/v1")
+	api := router.Group("") // e.g. /api/v1
 
 	healthHTTP.RegisterRoutes(api, healthHandler)
 	nameHTTP.RegisterRoutes(api, nameHandler)
