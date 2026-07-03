@@ -40,21 +40,18 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-
       - name: Setup Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-          cache: pnpm
-          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ${{ env.WORKDIR }}/package-lock.json
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+        run: npm ci
 
       - name: Run lint
-        run: pnpm run lint
+        run: npm run lint
 
   # ---------------------------------------------------------------
   # 2. Build app + Docker image
@@ -72,15 +69,11 @@ jobs:
         with:
           fetch-depth: 1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+      - name: Install dependencies
+        run: npm ci
 
-      - name: Setup Node
-        uses: actions/setup-node@v4
-        with:
-          node-version: 20
-          cache: pnpm
-          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+      - name: Build app
+        run: npm run build
 
       - name: Copy Dockerfile & env from build server config path
         run: |
