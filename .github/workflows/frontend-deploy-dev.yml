@@ -1,4 +1,4 @@
-name: Frontend - Build & Deploy (Dev Env)
+name: Frontend - Build & Deploy (Dev)
 
 on:
   push:
