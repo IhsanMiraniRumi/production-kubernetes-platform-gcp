@@ -29,10 +29,10 @@ env:
 
 jobs:
   # ---------------------------------------------------------------
-  # 1. Lint / Test
+  # 1. Vet / Test
   # ---------------------------------------------------------------
-  lint:
-    name: Lint & Test
+  Vet:
+    name: Vet & Test
     runs-on: [self-hosted, logic-build]
     defaults:
       run:
@@ -52,7 +52,7 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
-      - name: Run vet / lint
+      - name: Run vet / Vet
         run: go vet ./...
 
   # ---------------------------------------------------------------
@@ -60,7 +60,7 @@ jobs:
   # ---------------------------------------------------------------
   build:
     name: Build Docker Image
-    needs: lint
+    needs: Vet
     runs-on: [self-hosted, logic-build]
     defaults:
       run:
@@ -102,43 +102,43 @@ jobs:
           docker rmi "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
           docker rmi "${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
 
-  # # ---------------------------------------------------------------
-  # # 3. Update K8s manifests repo with new backend image tag
-  # # ---------------------------------------------------------------
-  # update-manifests:
-  #   name: Update K8s Manifests
-  #   needs: build
-  #   runs-on: [self-hosted, logic-build]
-  #   steps:
-  #     - name: Setup SSH for manifests repo
-  #       uses: webfactory/ssh-agent@v0.9.0
-  #       with:
-  #         ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
+# ---------------------------------------------------------------
+  # 3. Update K8s manifests repo with new backend image tag
+  # ---------------------------------------------------------------
+  update-manifests:
+    name: Update K8s Manifests
+    needs: build
+    runs-on: [self-hosted, logic-build]
+    steps:
+      - name: Setup SSH for manifests repo
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
 
-  #     - name: Clone manifests repo
-  #       run: |
-  #         rm -rf /tmp/devops-manifests
-  #         git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/devops-manifests
-  #         cd /tmp/devops-manifests
-  #         git checkout backend-dev
+      - name: Clone manifests repo
+        run: |
+          rm -rf /tmp/logic-manifests
+          git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/logic-manifests
+          cd /tmp/logic-manifests
+          git checkout k8s-manifests
 
-  #     - name: Update image tag
-  #       run: |
-  #         cd /tmp/devops-manifests
-  #         # Matches the backend registry pattern and swaps in the new execution build number
-  #         sed -i "s|\(image:  *${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
-  #           terraform/manifests/backend-deployment.yaml
+      - name: Update image tag
+        run: |
+          cd /tmp/logic-manifests
+          # Matches the backend registry pattern and swaps in the new execution build number
+          sed -i "s|\(image: *${{ env.AR_REGISTRY_DEV }}/${{ env.IMAGE_NAME_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
+            k8s/backend-deployment.yaml
 
-  #     - name: Commit & push
-  #       run: |
-  #         cd /tmp/devops-manifests
-  #         git config user.email "ci-bot@logic.com"
-  #         git config user.name "logic-ci-bot"
-  #         git add terraform/manifests/backend-deployment.yaml
-  #         git diff --cached --quiet && echo "No changes to commit" && exit 0
-  #         git commit -m "Update backend image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
-  #         git push origin backend-dev
+      - name: Commit & push
+        run: |
+          cd /tmp/logic-manifests
+          git config user.email "ci-bot@logic.com"
+          git config user.name "logic-ci-bot"
+          git add k8s/backend-deployment.yaml
+          git diff --cached --quiet && echo "No changes to commit" && exit 0
+          git commit -m "Update backend image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
+          git push origin k8s-manifests
 
-  #     - name: Clean up
-  #       if: always()
-  #       run: rm -rf /tmp/devops-manifests
+      - name: Clean up
+        if: always()
+        run: rm -rf /tmp/logic-manifests
