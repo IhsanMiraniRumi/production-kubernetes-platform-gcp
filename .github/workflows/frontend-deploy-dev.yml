@@ -1,0 +1,164 @@
+name: Frontend - Build & Deploy (Prod)
+
+on:
+  push:
+    branches:
+      - frontend-dev
+    paths:
+      - "frontend/**"
+      - ".github/workflows/frontend-deploy-dev.yml"
+
+# Prevent overlapping deploys on the same branch
+concurrency:
+  group: frontend-deploy-dev
+  cancel-in-progress: false
+
+env:
+  GCP_PROJECT_ID: terraform-lab-498711
+  GCP_REGION: us-central1
+  # Points directly to your dedicated frontend service repository
+  AR_REGISTRY_DEV: us-central1-docker.pkg.dev/terraform-lab-498711/frontend-repo
+  IMAGE_NAME_DEV: frontend
+  IMAGE_TAG_DEV: ${{ github.run_number }}
+  DOCKER_PATH: /opt/LOGIC-DEV/FRONTEND
+  KUBE_MANIFESTS_REPO_URL: git@github.com:IhsanMiraniRumi/devops-task.git
+  WORKDIR: frontend
+
+jobs:
+  # ---------------------------------------------------------------
+  # 1. Lint / test
+  # ---------------------------------------------------------------
+  lint:
+    name: Lint & Test
+    runs-on: [self-hosted, logic-build]
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run lint
+        run: pnpm run lint
+
+  # ---------------------------------------------------------------
+  # 2. Build app + Docker image
+  # ---------------------------------------------------------------
+  build:
+    name: Build Docker Image
+    needs: lint
+    runs-on: [self-hosted, logic-build]
+    defaults:
+      run:
+        working-directory: ${{ env.WORKDIR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+          cache-dependency-path: ${{ env.WORKDIR }}/pnpm-lock.yaml
+
+      - name: Copy Dockerfile & env from build server config path
+        run: |
+          cp -a "${{ env.DOCKER_PATH }}/Dockerfile" "./Dockerfile"
+          cp -a "${{ env.DOCKER_PATH }}/.env" "./.env"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build app
+        run: pnpm run build
+
+      - name: Authenticate to GCP
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.WIF_PROVIDER }}
+          service_account: ${{ secrets.WIF_SERVICE_ACCOUNT }}
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${{ env.GCP_REGION }}-docker.pkg.dev" --quiet
+
+      - name: Build Docker image
+        run: |
+          # Fixed: Wrapped local tags in ${{ env.VAR }} syntax
+          docker build --rm \
+            -t "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
+            -f Dockerfile .
+
+      - name: Tag & push image to AR
+        run: |
+          # Fixed: Fixed tag structure to match the new individual repository path layout cleanly
+          docker tag "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" \
+            "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+          docker push "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}"
+
+      - name: Clean up local images
+        if: always()
+        run: |
+          docker rmi "${{ env.IMAGE_NAME_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
+          docker rmi "${{ env.AR_REGISTRY_DEV }}:${{ env.IMAGE_TAG_DEV }}" || true
+
+  # # ---------------------------------------------------------------
+  # # 3. Update K8s manifests repo with new image tag
+  # # ---------------------------------------------------------------
+  # update-manifests:
+  #   name: Update K8s Manifests
+  #   needs: build
+  #   runs-on: [self-hosted, logic-build]
+  #   steps:
+  #     - name: Setup SSH for manifests repo
+  #       uses: webfactory/ssh-agent@v0.9.0
+  #       with:
+  #         ssh-private-key: ${{ secrets.MANIFESTS_DEPLOY_KEY }}
+
+  #     - name: Clone manifests repo
+  #       run: |
+  #         rm -rf /tmp/carrybee-manifests
+  #         git clone "${{ env.KUBE_MANIFESTS_REPO_URL }}" /tmp/carrybee-manifests
+  #         cd /tmp/carrybee-manifests
+  #         git checkout deployment-prod
+
+  #     - name: Update image tag
+  #       run: |
+  #         cd /tmp/carrybee-manifests
+  #         # Fixed: Clean match for the single repository layout string replacement
+  #         sed -i "s|\(image:  *${{ env.AR_REGISTRY_DEV }}:\).*|\1${{ env.IMAGE_TAG_DEV }}|" \
+  #           aladdin-k8s/carrybee-aladdin-deployment.yaml
+
+  #     - name: Commit & push
+  #       run: |
+  #         cd /tmp/carrybee-manifests
+  #         git config user.email "ci-bot@carrybee.com"
+  #         git config user.name "carrybee-ci-bot"
+  #         git add aladdin-k8s/carrybee-aladdin-deployment.yaml
+  #         git diff --cached --quiet && echo "No changes to commit" && exit 0
+  #         git commit -m "Update aladdin image to ${{ env.IMAGE_TAG_DEV }} (run ${{ github.run_id }})"
+  #         git push origin deployment-prod
+
+  #     - name: Clean up
+  #       if: always()
+  #       run: rm -rf /tmp/carrybee-manifests
