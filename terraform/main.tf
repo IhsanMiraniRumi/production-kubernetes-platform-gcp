@@ -1,0 +1,139 @@
+module "apis" {
+  source = "./modules/apis"
+
+  project_id = var.project_id
+}
+
+module "network" {
+
+  source = "./modules/network"
+  project_id = var.project_id
+
+  region = var.region
+
+  network = var.network
+  subnetwork = var.subnetwork
+
+  subnet_cidr = var.subnet_cidr
+
+  pods_range_name = var.pods_range_name
+  pods_range_cidr = var.pods_range_cidr
+
+  services_range_name = var.services_range_name
+  services_range_cidr = var.services_range_cidr
+}
+
+module "gke" {
+  source = "./modules/gke"
+
+  project_id  = var.project_id
+  cluster_name = var.cluster_name
+  region      = var.region
+  zones       = var.zones
+
+  network     = module.network.network_name
+  subnetwork  = module.network.subnetwork_name
+  ip_range_pods = module.network.pods_range_name
+  ip_range_services = module.network.services_range_name  
+
+  node_pools = var.node_pools
+
+  cluster_autoscaling = var.cluster_autoscaling
+  enable_private_nodes = var.enable_private_nodes
+  master_authorized_networks = var.master_authorized_networks
+  release_channel = var.release_channel
+
+  depends_on = [
+    module.apis,
+    module.network
+]
+}
+
+module "bastion_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "bastion-sa"
+  display_name = "Bastion Service Account"
+
+  roles = [
+    "roles/container.developer",
+    "roles/logging.viewer",
+    "roles/monitoring.viewer"
+  ]
+}
+
+module "bastion" {
+  source = "./modules/bastion"
+
+  name   = "logic-bastion"
+  region = var.region
+  zone   = var.zones[0]
+
+  network   = module.network.network_name
+  subnetwork = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.bastion_sa.email
+
+  allowed_ssh_cidrs = [
+    "0.0.0.0/0"
+  ]
+
+  depends_on = [
+    module.apis,
+    module.network,
+    module.bastion_sa
+  ]
+}
+
+module "build_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "build-server-sa"
+  display_name = "Build Server Service Account"
+
+  roles = [
+    "roles/container.developer",
+    "roles/artifactregistry.writer",
+    "roles/secretmanager.secretAccessor"
+  ]
+}
+
+module "build" {
+  source = "./modules/build"
+
+  name   = "logic-build"
+  region = var.region
+  zone   = var.zones[0]
+
+  network          = module.network.network_name
+  subnetwork = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  machine_type = "e2-standard-2"
+
+  disk_size = 50
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.build_sa.email
+
+  allowed_ssh_cidrs = [
+    "0.0.0.0/0"
+  ]
+
+  tags = [
+    "build"
+  ]
+
+  depends_on = [
+    module.network,
+    module.build_sa
+  ]
+}

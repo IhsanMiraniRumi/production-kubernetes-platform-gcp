@@ -1,0 +1,24 @@
+output "cluster_name" {
+  value = module.gke.cluster_name
+}
+
+output "cluster_endpoint" {
+  value     = module.gke.cluster_endpoint
+  sensitive = true
+}
+
+output "cluster_location" {
+  value = module.gke.cluster_location
+}
+
+output "node_pool_names" {
+  value = module.gke.node_pool_names
+}
+
+output "bastion_public_ip" {
+    value = module.bastion.public_ip
+}
+
+output "build_public_ip" {
+  value = module.build.public_ip
+}
