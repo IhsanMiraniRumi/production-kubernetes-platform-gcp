@@ -131,3 +131,7 @@ variable "remove_default_node_pool" {
   type        = bool
   default     = true
 }
+
+variable "gke_node_service_account" {
+  type = string
+}
