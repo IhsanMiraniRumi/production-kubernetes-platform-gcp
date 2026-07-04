@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"os"
+	"strconv"
 
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
@@ -42,7 +44,47 @@ func Init(configFile string) error {
 
 	logrus.Infof("Configuration loaded successfully from %s", viper.ConfigFileUsed())
 
-	return viper.Unmarshal(&cfg)
+	if err := viper.Unmarshal(&cfg); err != nil {
+		return err
+	}
+
+	applyDatabaseEnvFallback()
+
+	return nil
+}
+
+// applyDatabaseEnvFallback fills in DB fields from env/k8s secret
+// only when the YAML value was left empty/zero.
+func applyDatabaseEnvFallback() {
+	if cfg.Database.Host == "" {
+		if v := os.Getenv("DB_HOST"); v != "" {
+			cfg.Database.Host = v
+		}
+	}
+	if cfg.Database.Port == 0 {
+		if v := os.Getenv("DB_PORT"); v != "" {
+			if p, err := strconv.Atoi(v); err == nil {
+				cfg.Database.Port = p
+			} else {
+				logrus.Warnf("invalid DB_PORT value %q: %v", v, err)
+			}
+		}
+	}
+	if cfg.Database.User == "" {
+		if v := os.Getenv("DB_USER"); v != "" {
+			cfg.Database.User = v
+		}
+	}
+	if cfg.Database.Password == "" {
+		if v := os.Getenv("DB_PASSWORD"); v != "" {
+			cfg.Database.Password = v
+		}
+	}
+	if cfg.Database.Name == "" {
+		if v := os.Getenv("DB_NAME"); v != "" {
+			cfg.Database.Name = v
+		}
+	}
 }
 
 func Get() *Config {
