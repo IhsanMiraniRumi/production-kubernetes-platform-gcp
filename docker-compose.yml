@@ -1,4 +1,29 @@
+version: "3.9"
+
 services:
+  postgres:
+    image: postgres:17
+
+    container_name: postgres
+
+    restart: always
+
+    environment:
+      POSTGRES_DB: logic
+      POSTGRES_USER: logic
+      POSTGRES_PASSWORD: logic
+
+    ports:
+      - "5432:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logic -d logic"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
     build:
@@ -7,6 +32,10 @@ services:
     container_name: backend
 
     restart: always
+
+    depends_on:
+      postgres:
+        condition: service_healthy
 
     ports:
       - "8080:8080"
@@ -27,3 +56,6 @@ services:
 
     ports:
       - "3000:3000"
+
+volumes:
+  postgres_data:
