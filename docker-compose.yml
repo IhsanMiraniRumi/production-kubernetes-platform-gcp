@@ -42,6 +42,7 @@ services:
     volumes:
       - ./backend/config.yml:/app/config.yml:ro
 
+    # point either root or backend directory env, it will pick whatever is pointer
     env_file:
       - ./backend/.env
 
