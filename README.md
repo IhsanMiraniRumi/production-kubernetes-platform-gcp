@@ -150,3 +150,110 @@ k8s/
 
 A sample secret (`backend-secret-example.yaml`) is included to demonstrate how database credentials should be stored. Actual secret values should be created securely in the target Kubernetes cluster and should never be committed to source control.
 
+
+
+# Task 4: Private Database Connectivity
+
+The backend connects to a **Google Cloud SQL (PostgreSQL 17)** instance using **private networking only**. The database is deployed without a public IP address and is accessible only from resources within the project's VPC.
+
+### Architecture
+
+- **Google Kubernetes Engine (GKE)** hosts the backend application.
+- **Cloud SQL (PostgreSQL 17)** is configured with **Private IP** (`ipv4_enabled = false`).
+- **Private Service Access (VPC Peering)** connects the VPC to Cloud SQL using a reserved internal IP range.
+- Backend pods communicate with Cloud SQL through the VPC's internal network.
+
+### Private Network Design
+
+- Cloud SQL is attached to the project's **private VPC**.
+- A **Private Service Networking** connection is established between the VPC and Cloud SQL.
+- Since no public IP is assigned, the database cannot be accessed directly from the Internet.
+
+### Network Security
+
+- Cloud SQL accepts connections only through its **private IP** within the VPC.
+- The backend runs inside the same VPC, allowing secure internal communication.
+- External clients cannot reach the database because public access is disabled.
+
+### Database Credentials
+
+Database credentials are stored securely as **Kubernetes Secrets** and injected into the backend pods as environment variables. Sensitive credentials are never hardcoded in the application source code.
+
+### Verifying Private Access
+
+The database is confirmed to be private by:
+
+- `ipv4_enabled = false` in the Cloud SQL configuration.
+- Only a **private IP address** is assigned to the Cloud SQL instance.
+- Successful connections are possible only from resources inside the VPC (e.g., GKE or Bastion VM).
+- Attempts to connect from the public Internet are rejected.
+
+---
+
+# Task 5: Terraform Cluster Provisioning
+
+The infrastructure is provisioned using **Terraform** with a **module-based architecture**. Each infrastructure component is implemented as a custom Terraform module to improve reusability, maintainability, and separation of concerns.
+
+### Project Structure
+
+```text
+terraform/
+├── provider.tf
+├── main.tf
+├── variables.tf
+├── outputs.tf
+├── backend.tf
+├── README.md
+└── modules/
+    ├── apis/
+    ├── network/
+    ├── gke/
+    ├── cloudsql/
+    ├── artifacts-registry/
+    ├── cloud-nat/
+    ├── iam/
+    ├── bastion/
+    └── build/
+```
+
+### Infrastructure Provisioned
+
+* **Custom VPC** with private subnet, pod, and service CIDR ranges.
+* **Private GKE Cluster** with configurable node pools and autoscaling.
+* **Google Artifact Registry** for frontend and backend Docker images.
+* **Cloud SQL (PostgreSQL)** with private IP connectivity.
+* **Cloud NAT** for outbound Internet access from private resources.
+* **IAM Service Accounts** for GKE, build server, and bastion host.
+* **Bastion** and **Build** virtual machines for cluster administration and CI/CD.
+
+### Configuration
+
+Terraform uses variables to configure:
+
+* Environment
+* Region
+* Cluster name
+* Node machine type
+* Node count
+
+Outputs include:
+
+* Cluster name
+* Cluster endpoint
+* Artifact Registry repositories
+
+### State Management
+
+Terraform is configured to use a **remote backend** for centralized state management. Remote state with locking prevents concurrent modifications and ensures consistency across team members.
+
+### Infrastructure Maintenance
+
+* **Cluster upgrades** are performed by updating the Kubernetes version and applying Terraform changes.
+* **Node pools** can be resized or expanded by modifying the node pool configuration.
+* **Rolling updates** and autoscaling help minimize downtime during infrastructure changes.
+* Separate **development**, **staging**, and **production** environments can be maintained using different Terraform variable files or workspaces.
+* Sensitive values such as database passwords are provided through **environment variables or secret management services**, rather than being hardcoded in Terraform.
+* Before applying changes, `terraform plan` should always be reviewed carefully. If Terraform proposes recreating the cluster unexpectedly, verify recent configuration changes, imported resources, state consistency, and lifecycle settings before proceeding.
+
+> Note: Only backend.tf.example and terraform.tfvars.example are committed to the repository. Create backend.tf and terraform.tfvars from these examples and provide environment-specific values before running terraform init and terraform apply. Sensitive values (such as database passwords and SSH keys) should never be committed to source control.
+

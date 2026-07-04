@@ -1,0 +1,104 @@
+#################################
+# General
+#################################
+
+project_id      = "<gcp-project-id>"
+region          = "<gcp-region>"
+zone            = "<gcp-zone>"
+environment     = "<environment>"
+cluster_name    = "<cluster-name>"
+
+ssh_public_key  = "<your-ssh-public-key>"
+
+#################################
+# Networking
+#################################
+
+network         = "<vpc-name>"
+subnetwork      = "<subnet-name>"
+subnet_cidr     = "<subnet-cidr>"
+
+zones = [
+  "<zone-1>",
+  "<zone-2>"
+]
+
+pods_range_name      = "<pods-range-name>"
+pods_range_cidr      = "<pods-range-cidr>"
+services_range_name  = "<services-range-name>"
+services_range_cidr  = "<services-range-cidr>"
+
+#################################
+# GKE
+#################################
+
+enable_private_nodes = true
+
+release_channel = "REGULAR"
+
+master_authorized_networks = [
+  {
+    cidr_block   = "<authorized-cidr>"
+    display_name = "<display-name>"
+  }
+]
+
+#################################
+# Node Pools
+#################################
+
+node_pools = [
+  {
+    name               = "general"
+    machine_type       = "e2-standard-2"
+    node_locations     = "<zone-1>,<zone-2>"
+    initial_node_count = 2
+    min_count          = 1
+    max_count          = 2
+    disk_size_gb       = 40
+    disk_type          = "pd-balanced"
+    image_type         = "COS_CONTAINERD"
+    auto_repair        = true
+    auto_upgrade       = true
+    preemptible        = false
+  }
+]
+
+#################################
+# Cluster Autoscaling
+#################################
+
+cluster_autoscaling = {
+  enabled    = false
+  cpu_min    = 0
+  cpu_max    = 0
+  memory_min = 0
+  memory_max = 0
+}
+
+#################################
+# Artifact Registry
+#################################
+
+artifact_registry_services = {
+  frontend = {
+    description = "Frontend images"
+  }
+
+  backend = {
+    description = "Backend images"
+  }
+}
+
+#################################
+# Cloud SQL
+#################################
+
+postgres_password = "<database-password>"
+
+#################################
+# Cloud NAT
+#################################
+
+router_name = "<router-name>"
+nat_name    = "<nat-name>"
