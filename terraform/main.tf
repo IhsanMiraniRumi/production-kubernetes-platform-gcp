@@ -6,12 +6,12 @@ module "apis" {
 
 module "network" {
 
-  source = "./modules/network"
+  source     = "./modules/network"
   project_id = var.project_id
 
   region = var.region
 
-  network = var.network
+  network    = var.network
   subnetwork = var.subnetwork
 
   subnet_cidr = var.subnet_cidr
@@ -32,7 +32,7 @@ module "cloud_nat" {
   region = var.region
 
   router_name = var.router_name
-  nat_name = var.nat_name
+  nat_name    = var.nat_name
 
   network = module.network.network_name
 
@@ -60,29 +60,29 @@ module "gke_node_sa" {
 module "gke" {
   source = "./modules/gke"
 
-  project_id  = var.project_id
+  project_id   = var.project_id
   cluster_name = var.cluster_name
-  region      = var.region
-  zones       = var.zones
+  region       = var.region
+  zones        = var.zones
 
-  network     = module.network.network_name
-  subnetwork  = module.network.subnetwork_name
-  ip_range_pods = module.network.pods_range_name
+  network           = module.network.network_name
+  subnetwork        = module.network.subnetwork_name
+  ip_range_pods     = module.network.pods_range_name
   ip_range_services = module.network.services_range_name
 
-  gke_node_service_account = module.gke_node_sa.email  
+  gke_node_service_account = module.gke_node_sa.email
 
   node_pools = var.node_pools
 
-  cluster_autoscaling = var.cluster_autoscaling
-  enable_private_nodes = var.enable_private_nodes
+  cluster_autoscaling        = var.cluster_autoscaling
+  enable_private_nodes       = var.enable_private_nodes
   master_authorized_networks = var.master_authorized_networks
-  release_channel = var.release_channel
+  release_channel            = var.release_channel
 
   depends_on = [
     module.apis,
     module.network
-]
+  ]
 }
 
 module "bastion_sa" {
@@ -107,8 +107,8 @@ module "bastion" {
   region = var.region
   zone   = var.zones[0]
 
-  network   = module.network.network_name
-  subnetwork = module.network.subnetwork_name
+  network          = module.network.network_name
+  subnetwork       = module.network.subnetwork_name
   subnet_self_link = module.network.subnetwork_self_link
 
   ssh_public_key = var.ssh_public_key
@@ -149,7 +149,7 @@ module "build" {
   zone   = var.zones[0]
 
   network          = module.network.network_name
-  subnetwork = module.network.subnetwork_name
+  subnetwork       = module.network.subnetwork_name
   subnet_self_link = module.network.subnetwork_self_link
 
   machine_type = "e2-standard-2"
@@ -180,7 +180,7 @@ module "artifact_registry_services" {
 
   project_id    = var.project_id
   region        = var.region
-  repository_id = "${each.key}-repo" 
+  repository_id = "${each.key}-repo"
   description   = each.value.description
   labels        = merge(var.labels, { service = each.key })
 
