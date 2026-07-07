@@ -4,6 +4,8 @@
 *.tfstate.*
 crash.log
 crash.*.log
+backend.tf
+terraform.tfvars
 
 # Ignore override files
 override.tf
