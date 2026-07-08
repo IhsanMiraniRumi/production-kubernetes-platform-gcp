@@ -16,7 +16,7 @@ output "node_pool_names" {
 }
 
 output "bastion_public_ip" {
-    value = module.bastion.public_ip
+  value = module.bastion.public_ip
 }
 
 output "build_public_ip" {

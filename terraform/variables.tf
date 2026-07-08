@@ -4,15 +4,15 @@ variable "project_id" {
 }
 
 variable "region" {
-  type    = string
+  type = string
 }
 
 variable "zone" {
-  type    = string
+  type = string
 }
 
 variable "environment" {
-  type    = string
+  type = string
 }
 
 variable "ssh_public_key" {
@@ -20,8 +20,8 @@ variable "ssh_public_key" {
 }
 
 variable "cluster_name" {
-    type = string
-    description = "Name of the GKE cluster"
+  type        = string
+  description = "Name of the GKE cluster"
 }
 
 ###
@@ -82,6 +82,8 @@ variable "node_pools" {
     auto_upgrade       = bool
     preemptible        = bool
     initial_node_count = number
+    spot               = optional(bool, false)
+    location_policy = optional(string, "BALANCED")
   }))
 }
 
@@ -128,9 +130,9 @@ variable "postgres_password" {
 }
 
 variable "router_name" {
-  type    = string
+  type = string
 }
 
 variable "nat_name" {
-  type    = string
+  type = string
 }

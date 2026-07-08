@@ -103,6 +103,8 @@ resource "google_container_node_pool" "node_pools" {
   autoscaling {
     min_node_count = each.value.min_count
     max_node_count = each.value.max_count
+
+    location_policy = each.value.location_policy
   }
 
   management {
@@ -116,6 +118,7 @@ resource "google_container_node_pool" "node_pools" {
     disk_type    = each.value.disk_type
     image_type   = each.value.image_type
     preemptible  = each.value.preemptible
+    spot = try(each.value.spot, false)
 
     service_account = var.gke_node_service_account
 
@@ -127,5 +130,20 @@ resource "google_container_node_pool" "node_pools" {
     oauth_scopes = [
       "https://www.googleapis.com/auth/cloud-platform"
     ]
+
+    # Taint spot nodes so only pods that explicitly tolerate spot land there.
+    # This is the safety valve for the whole migration.
+    dynamic "taint" {
+      for_each = try(each.value.spot, false) ? [1] : []
+      content {
+        key    = "cloud.google.com/gke-spot"
+        value  = "true"
+        effect = "NO_SCHEDULE"
+      }
+    }
+
+    labels = {
+      pool-type = try(each.value.spot, false) ? "spot" : "on-demand"
+    }
   }
 }
