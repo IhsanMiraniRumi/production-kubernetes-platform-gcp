@@ -55,6 +55,7 @@ variable "node_pools" {
     preemptible        = bool
     initial_node_count = number
     spot = optional(bool, false)
+    location_policy = optional(string, "BALANCED")
   }))
 }
 

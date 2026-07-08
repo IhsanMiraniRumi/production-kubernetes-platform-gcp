@@ -103,6 +103,8 @@ resource "google_container_node_pool" "node_pools" {
   autoscaling {
     min_node_count = each.value.min_count
     max_node_count = each.value.max_count
+
+    location_policy = each.value.location_policy
   }
 
   management {
