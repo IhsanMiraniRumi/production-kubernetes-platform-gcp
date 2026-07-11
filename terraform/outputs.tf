@@ -23,6 +23,10 @@ output "build_public_ip" {
   value = module.build.public_ip
 }
 
+output "openvpn_public_ip" {
+  value = module.openvpn.public_ip
+}
+
 output "registry_urls" {
   description = "Map of microservice names to their full Google Artifact Registry Docker repository URLs"
   value = {

@@ -152,10 +152,6 @@ module "build" {
   subnetwork       = module.network.subnetwork_name
   subnet_self_link = module.network.subnetwork_self_link
 
-  machine_type = "e2-standard-2"
-
-  disk_size = 50
-
   ssh_public_key = var.ssh_public_key
 
   service_account_email = module.build_sa.email
@@ -207,5 +203,44 @@ module "cloudsql" {
   depends_on = [
     module.network,
     module.apis
+  ]
+}
+
+module "openvpn_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "openvpn-sa"
+  display_name = "OpenVPN Server Service Account"
+
+  roles = [
+    "roles/logging.logWriter",
+    "roles/monitoring.viewer"
+  ]
+}
+
+module "openvpn" {
+  source = "./modules/openvpn"
+
+  region     = var.region
+  zone       = var.zones[0]
+  name = "logic-openvpn"
+
+  network          = module.network.network_name
+  subnetwork       = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.openvpn_sa.email
+
+  allowed_ssh_cidrs = ["0.0.0.0/0"]
+  allowed_vpn_cidrs = ["0.0.0.0/0"]
+
+  depends_on = [
+    module.apis,
+    module.network,
+    module.openvpn_sa
   ]
 }

@@ -32,7 +32,7 @@ resource "google_compute_instance" "bastion" {
     initialize_params {
       image = var.image
       size  = var.disk_size
-      type  = "pd-balanced"
+      type  = var.disk_type
     }
   }
 
