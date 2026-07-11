@@ -57,3 +57,9 @@ variable "tags" {
     "bastion"
   ]
 }
+
+variable "enable_external_ip" {
+  description = "Whether to assign a public IP. Set false once VPN/IAP access is confirmed working."
+  type        = bool
+  default     = false
+}

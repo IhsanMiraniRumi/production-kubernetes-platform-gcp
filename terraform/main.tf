@@ -116,7 +116,7 @@ module "bastion" {
   service_account_email = module.bastion_sa.email
 
   allowed_ssh_cidrs = [
-    "0.0.0.0/0"
+    "10.0.0.0/20",      # OpenVPN client subnet
   ]
 
   depends_on = [

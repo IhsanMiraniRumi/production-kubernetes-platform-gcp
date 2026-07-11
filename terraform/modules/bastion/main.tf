@@ -1,4 +1,5 @@
 resource "google_compute_address" "bastion_ip" {
+  count  = var.enable_external_ip ? 1 : 0
   name   = "${var.name}-ip"
   region = var.region
 }
@@ -39,8 +40,11 @@ resource "google_compute_instance" "bastion" {
   network_interface {
     subnetwork = var.subnet_self_link
 
-    access_config {
-      nat_ip = google_compute_address.bastion_ip.address
+    dynamic "access_config" {
+      for_each = var.enable_external_ip ? [1] : []
+      content {
+        nat_ip = google_compute_address.bastion_ip[0].address
+      }
     }
   }
 
