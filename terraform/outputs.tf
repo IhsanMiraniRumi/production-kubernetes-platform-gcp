@@ -19,6 +19,10 @@ output "bastion_private_ip" {
   value = module.bastion.private_ip
 }
 
+output "loki_private_ip" {
+  value = module.loki.private_ip
+}
+
 output "build_public_ip" {
   value = module.build.private_ip
 }

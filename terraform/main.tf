@@ -244,3 +244,49 @@ module "openvpn" {
     module.openvpn_sa
   ]
 }
+
+module "loki_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "loki-sa"
+  display_name = "Loki Server Service Account"
+
+  roles = [
+    "roles/logging.logWriter",
+    "roles/monitoring.viewer"
+  ]
+}
+
+module "loki" {
+  source = "./modules/loki"
+
+  region     = var.region
+  zone       = var.zones[0]
+  name = "logic-loki"
+
+  network          = module.network.network_name
+  subnetwork       = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.loki_sa.email
+
+  allowed_ssh_cidrs = [
+    "10.0.0.0/20",
+  ]
+  allowed_loki_push_cidrs = [
+    var.subnet_cidr,       # GKE node IPs
+    var.pods_range_cidr    # GKE pod IPs (Alloy pods push from here)
+  ]
+
+  tags = ["loki"]
+
+  depends_on = [
+    module.apis,
+    module.network,
+    module.loki_sa
+  ]
+}
