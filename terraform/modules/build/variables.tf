@@ -49,3 +49,9 @@ variable "allowed_ssh_cidrs" {
 variable "tags" {
   type = list(string)
 }
+
+variable "enable_external_ip" {
+  description = "Whether to assign a public IP. Set false once VPN/IAP access is confirmed working."
+  type        = bool
+  default     = false
+}
