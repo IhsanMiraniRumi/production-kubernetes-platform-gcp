@@ -1,5 +1,5 @@
 output "public_ip" {
-  value = google_compute_address.build_ip.address
+  value = var.enable_external_ip ? google_compute_address.build_ip[0].address : null
 }
 
 output "private_ip" {

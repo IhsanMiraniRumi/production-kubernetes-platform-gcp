@@ -116,7 +116,7 @@ module "bastion" {
   service_account_email = module.bastion_sa.email
 
   allowed_ssh_cidrs = [
-    "0.0.0.0/0"
+    "10.0.0.0/20",
   ]
 
   depends_on = [
@@ -152,16 +152,12 @@ module "build" {
   subnetwork       = module.network.subnetwork_name
   subnet_self_link = module.network.subnetwork_self_link
 
-  machine_type = "e2-standard-2"
-
-  disk_size = 50
-
   ssh_public_key = var.ssh_public_key
 
   service_account_email = module.build_sa.email
 
   allowed_ssh_cidrs = [
-    "0.0.0.0/0"
+    "10.0.0.0/20",
   ]
 
   tags = [
@@ -207,5 +203,95 @@ module "cloudsql" {
   depends_on = [
     module.network,
     module.apis
+  ]
+}
+
+module "openvpn_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "openvpn-sa"
+  display_name = "OpenVPN Server Service Account"
+
+  roles = [
+    "roles/logging.logWriter",
+    "roles/monitoring.viewer"
+  ]
+}
+
+module "openvpn" {
+  source = "./modules/openvpn"
+
+  region     = var.region
+  zone       = var.zones[0]
+  name = "logic-openvpn"
+
+  network          = module.network.network_name
+  subnetwork       = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.openvpn_sa.email
+
+  allowed_ssh_cidrs = ["0.0.0.0/0"]
+  allowed_vpn_cidrs = ["0.0.0.0/0"]
+
+  depends_on = [
+    module.apis,
+    module.network,
+    module.openvpn_sa
+  ]
+}
+
+module "loki_sa" {
+  source = "./modules/iam"
+
+  project_id = var.project_id
+
+  account_id   = "loki-sa"
+  display_name = "Loki Server Service Account"
+
+  roles = [
+    "roles/logging.logWriter",
+    "roles/monitoring.viewer"
+  ]
+}
+
+module "loki" {
+  source = "./modules/loki"
+
+  region     = var.region
+  zone       = var.zones[0]
+  name = "logic-loki"
+
+  network          = module.network.network_name
+  subnetwork       = module.network.subnetwork_name
+  subnet_self_link = module.network.subnetwork_self_link
+
+  ssh_public_key = var.ssh_public_key
+
+  service_account_email = module.loki_sa.email
+
+  allowed_ssh_cidrs = [
+    "10.0.0.0/20",
+  ]
+  allowed_loki_push_cidrs = [
+    var.subnet_cidr,       # GKE node IPs
+    var.pods_range_cidr    # GKE pod IPs (Alloy pods push from here)
+  ]
+
+  allowed_node_exporter_scrape_cidrs = [
+    var.subnet_cidr,
+    var.pods_range_cidr
+  ]
+
+  tags = ["loki"]
+
+  depends_on = [
+    module.apis,
+    module.network,
+    module.loki_sa
   ]
 }

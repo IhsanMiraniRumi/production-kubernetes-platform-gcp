@@ -15,12 +15,20 @@ output "node_pool_names" {
   value = module.gke.node_pool_names
 }
 
-output "bastion_public_ip" {
-  value = module.bastion.public_ip
+output "bastion_private_ip" {
+  value = module.bastion.private_ip
+}
+
+output "loki_private_ip" {
+  value = module.loki.private_ip
 }
 
 output "build_public_ip" {
-  value = module.build.public_ip
+  value = module.build.private_ip
+}
+
+output "openvpn_public_ip" {
+  value = module.openvpn.public_ip
 }
 
 output "registry_urls" {

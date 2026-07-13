@@ -34,6 +34,10 @@ variable "disk_size" {
   default = 20
 }
 
+variable "disk_type" {
+  default = "pd-balanced"
+}
+
 variable "image" {
   default = "projects/ubuntu-os-cloud/global/images/family/ubuntu-2404-lts-amd64"
 }
@@ -52,4 +56,10 @@ variable "tags" {
   default = [
     "bastion"
   ]
+}
+
+variable "enable_external_ip" {
+  description = "Whether to assign a public IP. Set false once VPN/IAP access is confirmed working."
+  type        = bool
+  default     = false
 }
