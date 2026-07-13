@@ -282,6 +282,11 @@ module "loki" {
     var.pods_range_cidr    # GKE pod IPs (Alloy pods push from here)
   ]
 
+  allowed_node_exporter_scrape_cidrs = [
+    var.subnet_cidr,
+    var.pods_range_cidr
+  ]
+
   tags = ["loki"]
 
   depends_on = [

@@ -66,6 +66,11 @@ variable "allowed_loki_push_cidrs" {
   type        = list(string)
 }
 
+variable "allowed_node_exporter_scrape_cidrs" {
+  description = "CIDR ranges allowed to scrape node exporter metrics"
+  type        = list(string)
+}
+
 variable "enable_external_ip" {
   type        = bool
   default     = false

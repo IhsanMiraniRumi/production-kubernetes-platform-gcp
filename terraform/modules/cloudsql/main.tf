@@ -20,8 +20,6 @@ resource "google_sql_database_instance" "postgres" {
   region           = var.region
   database_version = "POSTGRES_17"
 
-  deletion_protection = false
-
   settings {
     edition = "ENTERPRISE"
 

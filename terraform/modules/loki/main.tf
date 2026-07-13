@@ -32,6 +32,22 @@ resource "google_compute_firewall" "allow_loki_api" {
   target_tags   = var.tags
 }
 
+# Node Exporter metrics — allow Prometheus to scrape Loki VM
+resource "google_compute_firewall" "allow_node_exporter" {
+  name    = "${var.name}-allow-node-exporter"
+  network = var.network
+
+  allow {
+    protocol = "tcp"
+    ports    = ["9100"]
+  }
+
+  # Prometheus/GKE source ranges only
+  source_ranges = var.allowed_node_exporter_scrape_cidrs
+
+  target_tags = var.tags
+}
+
 # Separate persistent disk for Loki data so it survives instance
 # recreation/resizing independently of the boot disk.
 resource "google_compute_disk" "loki_data" {
