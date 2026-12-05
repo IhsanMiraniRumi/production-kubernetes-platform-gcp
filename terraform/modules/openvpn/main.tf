@@ -1,6 +1,6 @@
 resource "google_compute_address" "openvpn_ip" {
-  name    = "${var.name}-ip"
-  region  = var.region
+  name   = "${var.name}-ip"
+  region = var.region
 }
 
 resource "google_compute_firewall" "allow_vpn" {
@@ -59,7 +59,7 @@ resource "google_compute_instance" "openvpn" {
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${var.ssh_public_key}"
+    ssh-keys       = "ubuntu:${var.ssh_public_key}"
     enable-oslogin = "FALSE"
   }
 }

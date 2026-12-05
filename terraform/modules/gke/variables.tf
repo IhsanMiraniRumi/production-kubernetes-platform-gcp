@@ -54,8 +54,8 @@ variable "node_pools" {
     auto_upgrade       = bool
     preemptible        = bool
     initial_node_count = number
-    spot = optional(bool, false)
-    location_policy = optional(string, "BALANCED")
+    spot               = optional(bool, false)
+    location_policy    = optional(string, "BALANCED")
   }))
 }
 

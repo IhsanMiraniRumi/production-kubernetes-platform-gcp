@@ -223,9 +223,9 @@ module "openvpn_sa" {
 module "openvpn" {
   source = "./modules/openvpn"
 
-  region     = var.region
-  zone       = var.zones[0]
-  name = "logic-openvpn"
+  region = var.region
+  zone   = var.zones[0]
+  name   = "logic-openvpn"
 
   network          = module.network.network_name
   subnetwork       = module.network.subnetwork_name
@@ -262,9 +262,9 @@ module "loki_sa" {
 module "loki" {
   source = "./modules/loki"
 
-  region     = var.region
-  zone       = var.zones[0]
-  name = "logic-loki"
+  region = var.region
+  zone   = var.zones[0]
+  name   = "logic-loki"
 
   network          = module.network.network_name
   subnetwork       = module.network.subnetwork_name
@@ -278,8 +278,8 @@ module "loki" {
     "10.0.0.0/20",
   ]
   allowed_loki_push_cidrs = [
-    var.subnet_cidr,       # GKE node IPs
-    var.pods_range_cidr    # GKE pod IPs (Alloy pods push from here)
+    var.subnet_cidr,    # GKE node IPs
+    var.pods_range_cidr # GKE pod IPs (Alloy pods push from here)
   ]
 
   allowed_node_exporter_scrape_cidrs = [

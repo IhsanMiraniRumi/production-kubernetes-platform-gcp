@@ -1,25 +1,25 @@
 variable "name" {
-    type = string
+  type = string
 }
 
 variable "region" {
-    type = string
+  type = string
 }
 
 variable "zone" {
-    type = string
+  type = string
 }
 
 variable "network" {
-    type = string
+  type = string
 }
 
 variable "subnetwork" {
-    type = string
+  type = string
 }
 
 variable "subnet_self_link" {
-    type = string
+  type = string
 }
 
 variable "machine_type" {
@@ -35,11 +35,11 @@ variable "image" {
 }
 
 variable "ssh_public_key" {
-    type = string
+  type = string
 }
 
 variable "service_account_email" {
-    type = string
+  type = string
 }
 
 variable "allowed_ssh_cidrs" {

@@ -1,17 +1,17 @@
 variable "region" {
-  type        = string
+  type = string
 }
 
 variable "zone" {
-  type        = string
+  type = string
 }
 
 variable "name" {
-  type        = string
+  type = string
 }
 
 variable "machine_type" {
-  type        = string
+  type    = string
   default = "e2-small"
 }
 
@@ -20,7 +20,7 @@ variable "image" {
 }
 
 variable "boot_disk_size" {
-  type        = number
+  type    = number
   default = 15
 }
 
@@ -29,7 +29,7 @@ variable "boot_disk_type" {
 }
 
 variable "data_disk_size" {
-  type        = number
+  type    = number
   default = 20
 }
 
@@ -38,27 +38,27 @@ variable "data_disk_type" {
 }
 
 variable "network" {
-  type        = string
+  type = string
 }
 
 variable "subnetwork" {
-  type        = string
+  type = string
 }
 
 variable "subnet_self_link" {
-  type        = string
+  type = string
 }
 
 variable "ssh_public_key" {
-  type        = string
+  type = string
 }
 
 variable "service_account_email" {
-  type        = string
+  type = string
 }
 
 variable "allowed_ssh_cidrs" {
-  type        = list(string)
+  type = list(string)
 }
 
 variable "allowed_loki_push_cidrs" {
@@ -72,8 +72,8 @@ variable "allowed_node_exporter_scrape_cidrs" {
 }
 
 variable "enable_external_ip" {
-  type        = bool
-  default     = false
+  type    = bool
+  default = false
 }
 
 variable "tags" {

@@ -1,13 +1,13 @@
 variable "name" {
-    type = string
+  type = string
 }
 
 variable "region" {
-    type = string
+  type = string
 }
 
 variable "zone" {
-    type = string
+  type = string
 }
 
 variable "service_account_email" {
@@ -15,11 +15,11 @@ variable "service_account_email" {
 }
 
 variable "network" {
-type = string
+  type = string
 }
 
 variable "subnetwork" {
-    type = string
+  type = string
 }
 
 variable "subnet_self_link" {

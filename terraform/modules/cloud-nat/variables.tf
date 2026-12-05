@@ -11,9 +11,9 @@ variable "network" {
 }
 
 variable "router_name" {
-  type    = string
+  type = string
 }
 
 variable "nat_name" {
-  type    = string
+  type = string
 }

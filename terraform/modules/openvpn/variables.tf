@@ -7,7 +7,7 @@ variable "zone" {
 }
 
 variable "name" {
-  type    = string
+  type = string
 }
 
 variable "network" {

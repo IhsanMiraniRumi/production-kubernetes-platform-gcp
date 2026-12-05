@@ -51,10 +51,10 @@ resource "google_compute_firewall" "allow_node_exporter" {
 # Separate persistent disk for Loki data so it survives instance
 # recreation/resizing independently of the boot disk.
 resource "google_compute_disk" "loki_data" {
-  name    = "${var.name}-data"
-  type    = var.data_disk_type
-  zone    = var.zone
-  size    = var.data_disk_size
+  name = "${var.name}-data"
+  type = var.data_disk_type
+  zone = var.zone
+  size = var.data_disk_size
 
   lifecycle {
     prevent_destroy = true # must keep true
@@ -99,8 +99,8 @@ resource "google_compute_instance" "loki" {
   }
 
   metadata = {
-    ssh-keys = "ubuntu:${var.ssh_public_key}"
-    enable-oslogin="FALSE"
+    ssh-keys       = "ubuntu:${var.ssh_public_key}"
+    enable-oslogin = "FALSE"
   }
 
   allow_stopping_for_update = true

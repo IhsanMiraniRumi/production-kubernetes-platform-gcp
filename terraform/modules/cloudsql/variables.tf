@@ -1,13 +1,13 @@
 variable "project_id" {
-    type = string
+  type = string
 }
 
 variable "region" {
-    type = string
+  type = string
 }
 
 variable "network_self_link" {
-    type = string
+  type = string
 }
 
 variable "instance_name" {

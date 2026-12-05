@@ -48,8 +48,8 @@ resource "google_container_cluster" "primary" {
       enabled = true
       resource_limits {
         resource_type = "cpu"
-        minimum      = var.cluster_autoscaling.cpu_min
-        maximum      = var.cluster_autoscaling.cpu_max
+        minimum       = var.cluster_autoscaling.cpu_min
+        maximum       = var.cluster_autoscaling.cpu_max
       }
       resource_limits {
         resource_type = "memory"
@@ -118,7 +118,7 @@ resource "google_container_node_pool" "node_pools" {
     disk_type    = each.value.disk_type
     image_type   = each.value.image_type
     preemptible  = each.value.preemptible
-    spot = try(each.value.spot, false)
+    spot         = try(each.value.spot, false)
 
     service_account = var.gke_node_service_account
 
